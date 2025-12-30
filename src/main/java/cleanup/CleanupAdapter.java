@@ -15,7 +15,7 @@ public class CleanupAdapter extends BaseAdapter {
         given()
                 .spec(SpecFactory.getSpec(AuthHelper.AuthType.BASIC))
                 .when()
-                .delete("v2/pet/{petId}", petId)
+                .delete("pet/{petId}", petId)
                 .then()
                 .statusCode(anyOf(is(200), is(404)));
     }
@@ -24,7 +24,7 @@ public class CleanupAdapter extends BaseAdapter {
         given()
                 .spec(SpecFactory.getSpec(AuthHelper.AuthType.BASIC))
                 .when()
-                .delete("v2/store/{storeId}", storeId)
+                .delete("store/{storeId}", storeId)
                 .then()
                 .statusCode(anyOf(is(200), is(404)));
     }

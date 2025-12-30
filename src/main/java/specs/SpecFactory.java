@@ -28,6 +28,7 @@ public final class SpecFactory {
 
         // ---------- Base URI ----------
         builder.setBaseUri(STANDARD_URL);
+        builder.setBasePath("/v2");
 
         // ---------- Content Negotiation ----------
         builder.setContentType(ContentType.JSON);

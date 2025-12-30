@@ -2,42 +2,34 @@ package adapters;
 
 import cleanup.ResourceTracker;
 import cleanup.ResourceType;
+import io.restassured.response.Response;
 import pojos.DTO.CreatePetRequest;
 import pojos.VO.PetResponse;
 import specs.AuthHelper;
-import specs.SpecFactory;
+
+
+import java.util.Map;
 
 import static io.restassured.RestAssured.given;
+import static specs.SpecConstants.BASE_PET;
 
 public class PetAdapter extends BaseAdapter {
 
-    public PetResponse createPet(CreatePetRequest request) {
+    public Response createPet(CreatePetRequest request) {
 
-        PetResponse response =
-                given()
-                        .spec(SpecFactory.getSpec(AuthHelper.AuthType.BASIC))
-                        .body(request)
-                        .when()
-                        .post("v2/pet")
-                        .then()
-                        .statusCode(200)
-                        .extract()
-                        .as(PetResponse.class);
+        Response response =
+                post(BASE_PET, request, AuthHelper.AuthType.BASIC);
 
-        // 🔥 TRACK AT CREATION
-        ResourceTracker.track(ResourceType.PET, response.getId());
-        System.out.println("Capture Id ==>"+ response.getId());
+        // Track immediately on creation
+        long petId = response.as(PetResponse.class).getId();
+        ResourceTracker.track(ResourceType.PET, petId);
+
         return response;
     }
 
-    public PetResponse getPet(long petId) {
-        return given()
-                .spec(SpecFactory.getSpec(AuthHelper.AuthType.BASIC))
-                .when()
-                .get("v2/pet/{petId}", petId)
-                .then()
-                .statusCode(200)
-                .extract()
-                .as(PetResponse.class);
+    public Response getPet(long petId) {
+        return get("/pet/{petId}",
+                AuthHelper.AuthType.BASIC,
+                Map.of("petId", petId));
     }
 }

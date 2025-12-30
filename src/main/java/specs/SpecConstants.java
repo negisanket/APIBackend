@@ -16,6 +16,8 @@ public final class SpecConstants {
 
 
 
+    public static final String BASE_PET ="/pet";
+
     // ---------- Headers ----------
     public static final String HEADER_ACCEPT = "Accept";
     public static final String HEADER_APP_NAME = "X-App-Name";

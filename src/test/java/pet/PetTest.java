@@ -2,11 +2,13 @@ package pet;
 
 import adapters.PetAdapter;
 import base.BaseApiTest;
+import io.restassured.response.Response;
 import org.testng.annotations.Test;
 import pojos.DTO.CreatePetRequest;
 import pojos.VO.PetResponse;
 import pojos.factory.PetPayloadFactory;
 
+import static io.restassured.module.jsv.JsonSchemaValidator.matchesJsonSchemaInClasspath;
 import static org.testng.Assert.assertEquals;
 
 public class PetTest extends BaseApiTest {
@@ -19,12 +21,18 @@ public class PetTest extends BaseApiTest {
         CreatePetRequest request =
                 PetPayloadFactory.createPetWithName("Bruno");
 
-        PetResponse createdPet = petAdapter.createPet(request);
+        Response createdPet = petAdapter.createPet(request);
 
-        PetResponse fetchedPet =
-                petAdapter.getPet(createdPet.getId());
+        createdPet.then()
+                .statusCode(200)
+                .body(matchesJsonSchemaInClasspath("schema/pet-schema.json"));
 
-        assertEquals(fetchedPet.getName(), "Bruno");
-        assertEquals(fetchedPet.getStatus(), "available");
+        long petId = createdPet.as(PetResponse.class).getId();
+
+        PetResponse fetchedPetResp =
+                petAdapter.getPet(petId).as(PetResponse.class);
+
+        assertEquals(fetchedPetResp.getName(), "Bruno");
+        assertEquals(fetchedPetResp.getStatus(), "available");
     }
 }

@@ -3,7 +3,6 @@ package specs;
 
 import adapters.AuthAdapter;
 import pojos.VO.TokenResponse;
-
 import java.time.Instant;
 import java.util.concurrent.locks.ReentrantLock;
 
@@ -20,6 +19,7 @@ public final class TokenCache {
 
     public static String getToken() {
 
+        // fast path (no locking)
         if (isTokenValid()) {
             return accessToken;
         }
@@ -27,13 +27,10 @@ public final class TokenCache {
         lock.lock();
         try {
             // double-check after acquiring lock
-            if (isTokenValid()) {
-                return accessToken;
+            if (!isTokenValid()) {
+                refreshToken();
             }
-
-            refreshToken();
             return accessToken;
-
         } finally {
             lock.unlock();
         }
@@ -42,7 +39,7 @@ public final class TokenCache {
     private static boolean isTokenValid() {
         return accessToken != null
                 && expiryTime != null
-                && Instant.now().isBefore(expiryTime.minusSeconds(30));
+                && Instant.now().isBefore(expiryTime.minusSeconds(30)); // safety buffer
     }
 
     private static void refreshToken() {
@@ -50,12 +47,22 @@ public final class TokenCache {
         TokenResponse tokenResponse = AuthAdapter.fetchOAuthToken();
 
         accessToken = tokenResponse.getAccessToken();
-        expiryTime = Instant.now().plusSeconds(tokenResponse.getExpiresIn());
+
+        expiryTime = Instant.now()
+                .plusSeconds(tokenResponse.getExpiresIn());
 
     }
 
+    /**
+     * Explicit invalidation (rare but useful)
+     */
     public static void clear() {
-        accessToken = null;
-        expiryTime = null;
+        lock.lock();
+        try {
+            accessToken = null;
+            expiryTime = null;
+        } finally {
+            lock.unlock();
+        }
     }
 }
